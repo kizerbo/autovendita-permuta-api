@@ -1,0 +1,21 @@
+id;name;description;price;imageUrl
+opt-wheels-18;Cerchi 18in;Misura cerchi 18 pollici;500.0;/images/optional/opt-wheels-18/main.jpg
+opt-windows-tinted;Vetri oscurati;Vetri posteriori e laterali oscurati;399.0;/images/optional/opt-windows-tinted/main.jpg
+opt-wheels-20;Cerchi 20in;Misura cerchi 20 pollici;600.0;/images/optional/opt-wheels-20/main.jpg
+opt-seats-leather;Sedili di pelle;Sedili in pelle di alta qualità;1500.0;/images/optional/opt-seats-leather/main.jpg
+opt-cruise-control;Cruise control;Sistema che mantiene automaticamente la velocità costante;1000.0;/images/optional/opt-cruise-control/main.jpg
+opt-infotainment;Sistema infotainment;Display digitale touchscreen con funzioni multimediali;1500.0;/images/optional/opt-infotainment/main.jpg
+opt-lights-full-led;Fari full LED;Fari full LED per una migliore visibilità notturna;800.0;/images/optional/opt-lights-full-led/main.jpg
+opt-parking-sensors-rear;Sensori posteriori;Sensori posteriori per il parcheggio assistito;300.0;/images/optional/opt-parking-sensors-rear/main.jpg
+opt-rear-camera;Telecamera posteriore;Telecamera posteriore per il parcheggio;1500.0;/images/optional/opt-rear-camera/main.jpg
+opt-keyless;Sistema keyless;Sistema di accesso e accensione senza chiave;600.0;/images/optional/opt-keyless/main.jpg
+opt-seats-heated;Sedili riscaldabili;Sedili con funzione di riscaldamento integrata;500.0;/images/optional/opt-seats-heated/main.jpg
+opt-head-up-display;Head-up display;Proiezione delle informazioni di guida sul parabrezza;1500.0;/images/optional/opt-head-up-display/main.jpg
+opt-sunroof-panoramic;Tetto panoramico;Tetto in vetro con vista panoramica;1200.0;/images/optional/opt-sunroof-panoramic/main.jpg
+opt-navigation-gps;Sistema navigazione GPS;Sistema di navigazione GPS integrato;800.0;/images/optional/opt-navigation-gps/main.jpg
+opt-audio-premium;Sistema audio premium;Impianto audio di alta qualità;1000.0;/images/optional/opt-audio-premium/main.jpg
+opt-wireless-charging;Ricarica wireless;Piattaforma di ricarica wireless per dispositivi mobili;800.0;/images/optional/opt-wireless-charging/main.jpg
+opt-blind-spot-monitor;Monitoraggio angolo cieco;Sistema di sensori per il rilevamento dei veicoli negli angoli ciechi;700.0;/images/optional/opt-blind-spot-monitor/main.jpg
+opt-climate-dual-zone;Climatizzazione bi-zona;Sistema di climatizzazione bi-zona per conducente e passeggero;600.0;/images/optional/opt-climate-dual-zone/main.jpg
+opt-emergency-braking;Sistema frenata di emergenza;Sistema di rilevamento ostacoli con frenata automatica;900.0;/images/optional/opt-emergency-braking/main.jpg
+opt-steering-heated;Volante riscaldabile;Volante con funzione di riscaldamento;200.0;/images/optional/opt-steering-heated/main.jpg

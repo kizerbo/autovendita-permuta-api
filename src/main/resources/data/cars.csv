@@ -1,0 +1,8 @@
+id;brand;model;year;price;category;fuel;gearbox;imageUrl;colors;optionalIds
+918e301a-5d88-40af-ab55-5afbcf161e3b;Fiat;500;2022;12000.0;BASE;Benzina;Manuale;/images/cars/918e301a-5d88-40af-ab55-5afbcf161e3b/main.jpg;#ffffff|#000000;opt-wheels-18|opt-wheels-20
+c449ebe8-3da7-4b75-b585-61ee404391a9;Audi;A3;2020;30000.0;PREMIUM;Benzina;Automatico;/images/cars/c449ebe8-3da7-4b75-b585-61ee404391a9/main.jpg;#2f2f2f|#b0b7c3;opt-windows-tinted|opt-seats-leather
+0901b91c-e528-4cda-a827-3d4b8c6c0592;Tesla;Model 3;2022;50000.0;PREMIUM;Elettrica;Automatico;/images/cars/0901b91c-e528-4cda-a827-3d4b8c6c0592/main.jpg;#1e4fa1|#ffd700;opt-seats-heated|opt-steering-heated
+25bc0b30-b06b-4937-9321-741d973b8f4e;Porsche;Cayenne;2020;100000.0;PREMIUM;Benzina;Automatico;/images/cars/25bc0b30-b06b-4937-9321-741d973b8f4e/main.jpg;#1e4fa1|#7a7f85;opt-cruise-control|opt-infotainment
+1fea8c4a-21e5-4428-88a1-0d941d41ff57;Alfa Romeo;Giulia Q4;2024;70000.0;PREMIUM;Benzina;Automatico;/images/cars/1fea8c4a-21e5-4428-88a1-0d941d41ff57/main.jpg;#4a90e2|#2f2f2f;opt-navigation-gps|opt-audio-premium
+ac95ff93-6eb8-4729-be12-d2b6c4e6181b;Jeep;Compass;2023;60000.0;BASE;Diesel;Automatico;/images/cars/ac95ff93-6eb8-4729-be12-d2b6c4e6181b/main.jpg;#ff6600|#e8d8b7;opt-lights-full-led|opt-parking-sensors-rear
+cecf030b-8799-44f1-b9a0-d4656e0136b0;Volkswagen;Polo;2021;22000.0;PREMIUM;Benzina;Automatico;/images/cars/cecf030b-8799-44f1-b9a0-d4656e0136b0/main.jpg;#003366|#1f7a4d;opt-rear-camera|opt-head-up-display
