@@ -25,18 +25,19 @@ public class OptionalItem {
 	private String description;
 	private double price;
 	
-	//cascade = CascadeType.ALL per propagare tutte le operazioni (persist, merge, remove, refresh) cioè
-    //se elimino un TradeInVehicle elimino anche tutte le immagini associate,
-    //se salvo un TradeInVehicle salvo anche tutte le immagini associate, ecc.
+	/**
+	* cascade = CascadeType.ALL per propagare tutte le operazioni (persist, merge, remove, refresh) cioè
+    * se elimino un TradeInVehicle elimino anche tutte le immagini associate,
+    * se salvo un TradeInVehicle salvo anche tutte le immagini associate, ecc.
     
-    //orphanRemoval = true per eliminare automaticamente le immagini che non 
-    //sono più associate a nessun TradeInVehicle,
+    * orphanRemoval = true per eliminare automaticamente le immagini che non 
+    * sono più associate a nessun TradeInVehicle,
     
-    //mappedBy = "OptionalItem" per indicare che la relazione è gestita dalla proprietà "OptionalItem" 
-    //nella classe OptionalImage
+    * mappedBy = "OptionalItem" per indicare che la relazione è gestita dalla proprietà "OptionalItem" 
+    * nella classe OptionalImage
 	
-	// OneToMany LAZY di default quindi non serve specificarlo, ma lo metto per chiarezza
-	
+	* OneToMany LAZY di default quindi non serve specificarlo, ma lo metto per chiarezza
+	*/
 	@OneToMany(mappedBy = "optionalItem", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<OptionalImage> optionalImages = new ArrayList<>();
 	

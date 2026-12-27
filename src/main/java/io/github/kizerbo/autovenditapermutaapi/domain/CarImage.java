@@ -20,10 +20,11 @@ public class CarImage {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
-	//L'immagine è associata a un solo optional, 
-	//e l'optional ha una sola immagine
-	// nullable = false perché ogni immagine deve essere associata a un optional
-	
+	/**
+	* L'immagine è associata a un solo optional, 
+	* e l'optional ha una sola immagine
+	* nullable = false perché ogni immagine deve essere associata a un optional
+	*/
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "car_id", nullable = false)
 	private Car car;

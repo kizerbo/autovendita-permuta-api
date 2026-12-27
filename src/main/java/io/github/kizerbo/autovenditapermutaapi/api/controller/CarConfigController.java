@@ -24,7 +24,6 @@ import io.github.kizerbo.autovenditapermutaapi.service.CarConfigService;
 
 @RestController
 @RequestMapping("/api/configurations")
-//cosa fa questo controller? espone gli endpoint per gestire le configurazioni delle auto
 public class CarConfigController {
 
     private final CarConfigService service;
@@ -55,10 +54,12 @@ public class CarConfigController {
                                                          Principal principal) {
         Long id = service.create(body, principal.getName());
         
-        // Costruisce l'URI della nuova risorsa creata
-        //facendo cosi si rispetta il principio REST che vuole che quando si crea una risorsa
-        //si ritorni l'URI della risorsa creata nell'header Location della risposta
-        //esempio: Location: HTTP 201 Created Location: /api/configurations/{id}
+        /**Costruisce l'URI della nuova risorsa creata
+        facendo cosi si rispetta il principio REST che vuole che quando si crea una risorsa
+        si ritorni l'URI della risorsa creata nell'header Location della risposta
+        esempio: Location: HTTP 201 Created Location: /api/configurations/{id}
+  
+     */
         
         URI location = URI.create("/api/configurations/" + id);
         return ResponseEntity.created(location).body(new CreateCarConfigResponse(id));
@@ -79,3 +80,5 @@ public class CarConfigController {
 	}
 
 }
+
+

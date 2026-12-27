@@ -1,4 +1,4 @@
-package io.github.kizerbo.autovenditapermutaapi.repository.adapter.db;
+ package io.github.kizerbo.autovenditapermutaapi.repository.adapter.db;
 
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +63,12 @@ public class DbCarConfigrepository implements CarConfigRepository {
 		return jpa.findWithSummaryByIdAndUserUsername(id, username);
 	}
 
+	@Override
+	public Long countByUsername(String username) {
+		return jpa.countByUserUsername(username);
+	}
+	
+	
 	
 	
 }

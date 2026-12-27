@@ -43,6 +43,9 @@ public class GlobalExceptionHandler {
     // fallback: tutto il resto
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> generic(Exception ex) {
+    	
+    	ex.printStackTrace(); // TEMPORANEO: mostra l'errore vero in console
+    	
         // In produzione NON mostrare ex.getMessage() all’utente
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError("INTERNAL_ERROR", "Errore interno del server"));

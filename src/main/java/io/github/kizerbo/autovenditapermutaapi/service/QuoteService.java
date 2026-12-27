@@ -6,10 +6,14 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.github.kizerbo.autovenditapermutaapi.common.CommonUtils;
+import io.github.kizerbo.autovenditapermutaapi.domain.Car;
 import io.github.kizerbo.autovenditapermutaapi.domain.CarConfig;
 import io.github.kizerbo.autovenditapermutaapi.domain.PickupLocation;
 import io.github.kizerbo.autovenditapermutaapi.domain.QuoteRequest;
@@ -17,14 +21,18 @@ import io.github.kizerbo.autovenditapermutaapi.domain.QuoteStatus;
 import io.github.kizerbo.autovenditapermutaapi.domain.QuoteType;
 import io.github.kizerbo.autovenditapermutaapi.domain.TradeInImage;
 import io.github.kizerbo.autovenditapermutaapi.domain.TradeInVehicle;
+import io.github.kizerbo.autovenditapermutaapi.dto.AdminQuoteSummaryDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.QuoteBackOfficeDetailsDto;
-import io.github.kizerbo.autovenditapermutaapi.dto.QuoteBackOfficeListItemDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.QuoteCreateDto;
+import io.github.kizerbo.autovenditapermutaapi.dto.QuoteDetailsDto;
+import io.github.kizerbo.autovenditapermutaapi.dto.QuoteListItemDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.QuoteResponseDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.StorageUploadResult;
 import io.github.kizerbo.autovenditapermutaapi.dto.TradeInBackOfficeDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.TradeInResponseDto;
+import io.github.kizerbo.autovenditapermutaapi.exception.ResourceNotFoundException;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.CarConfigRepository;
+import io.github.kizerbo.autovenditapermutaapi.repository.port.OrderRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.PickupLocationRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.QuoteRequestRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.StoragePort;
@@ -39,18 +47,25 @@ public class QuoteService {
 	private final CarConfigRepository CarConfigRepo;
 	private final PickupLocationRepository pickupLocationRepo;
 	private final QuoteRequestRepository quoteRepo;
+	private final OrderRepository orderRepo;
 	private final StoragePort storage;
+	private final CommonUtils commonUtils;
+	private final CarConfigService carConfigService;
 	
 	// costante per la percentuale massima di sconto sul valore di acquisto del veicolo di permuta, ad esempio 30%
 	//static -> perché è una costante condivisa da tutte le istanze del servizio
 	private static final BigDecimal MAX_TRADEIN_PERCENT = new BigDecimal("0.30"); // 30%
 	
 	public QuoteService(CarConfigRepository carConfigRepo, PickupLocationRepository pickupLocationRepo,
-						QuoteRequestRepository quoteRepo, StoragePort storage) {
+						QuoteRequestRepository quoteRepo, StoragePort storage, CommonUtils commonUtils,
+						OrderRepository orderRepo, CarConfigService carConfigService) {
 		this.CarConfigRepo = carConfigRepo;
+		this.orderRepo = orderRepo;
 		this.pickupLocationRepo = pickupLocationRepo;
 		this.quoteRepo = quoteRepo;
 		this.storage = storage;
+		this.commonUtils = commonUtils;
+		this.carConfigService = carConfigService;
 	}
 	
 	// Il metodo createQuote è il metodo principale del servizio QuoteService, responsabile della creazione di una 
@@ -106,11 +121,11 @@ public class QuoteService {
 		qr.setCarConfig(cfg);
 		qr.setPickupLocation(location);
 		qr.setQuoteType(dto.quoteType());
-		qr.setStatus(QuoteStatus.PENDING);// lo stato iniziale della richiesta di preventivo è PENDING, in attesa di essere elaborata e confermata
+		qr.setStatus(QuoteStatus.PENDING);// lo stato iniziale della richiesta di preventivo è PENDING, poi se quoteType è QuoteType.WITH_TRADEIN modifichiamo
 		
 		// Se il tipo di preventivo è WITH_TRADEIN, creiamo anche il TradeInVehicle associato alla QuoteRequest 
 		// e salviamo la QuoteRequest con il TradeInVehicle associato.
-		// nperche viene salvato anche senza immagini, che vengono gestite a parte, 
+		// perche viene salvato anche senza immagini, che vengono gestite a parte, 
 		// e perche il metodo upload delle immagini ha bisogno dell'id della Quoterequest e del TradeInVehicle,quindi si crea prima
 		// e poi si salvano le immagini, altrimenti non avremmo l'id della QuoteRequest e del TradeInVehicle per associarle.
 		
@@ -129,38 +144,22 @@ public class QuoteService {
 			//e garantisce che il veicolo di permuta sia correttamente associato alla richiesta di preventivo e viceversa.
 			tiv.setQuoteRequest(qr);
 			
-			 qr.setTradeInVehicle(tiv); 
+			qr.setTradeInVehicle(tiv); 
+			qr.setStatus(QuoteStatus.PENDING);
+			qr.setExpiresAt(null); 
 			
+		}else {
+			qr.markAsFinalized(); // setta a FINALIZED E setta expiresAt alla data di creazione + 15 giorni per confermare l'ordine
+
 		}
 		// ✅ QUI (prima del primo save) calcoli e setti i prezzi
-		applyPricing(qr, cfg, dto);
+		iniatializePrice(qr, cfg, dto);
 		
 		quoteRepo.save(qr);
 		
 		if (dto.quoteType() == QuoteType.WITH_TRADEIN && images != null && !images.isEmpty()) {
 			
 			TradeInVehicle tiv = qr.getTradeInVehicle();
-			/*
-			for(MultipartFile file : images) {
-				
-				validateImage(file);
-				
-				StorageUploadResult up = storage.uploadTradeInImage(qr.getId(), tiv.getId(), file);
-				
-				TradeInImage img = new TradeInImage();
-				img.setStoragekey(up.storageKey());
-				img.setOriginalFilename(up.originalFilename());
-				img.setContentType(up.contentType());
-				img.setSize(up.size());
-				
-				// stabilisce la relazione bidirezionale tra TradeInVehicle e TradeInImage
-				// e nel metodo addImage, oltre ad aggiungere l'immagine alla lista delle immagini del veicolo di permuta,
-				// set anche il TradeInVehicle sull'immagine.
-				tiv.addImage(img);
-			}
-			
-			qr = quoteRepo.save(qr);//salva la QuoteRequest con il TradeInVehicle associato e le immagini associate al TradeInVehicle
-			*/
 			
 			for (MultipartFile file : images) {
 
@@ -171,26 +170,24 @@ public class QuoteService {
 			    log.info("IMG validated OK");
 
 			    StorageUploadResult up;
-			    try {
-			        log.info("UPLOAD start qrId={} tivId={}", qr.getId(), tiv.getId());
-			        up = storage.uploadTradeInImage(qr.getId(), tiv.getId(), file);
-			        log.info("UPLOAD ok key={} filename={} ct={} size={}",
-			                up.storageKey(), up.originalFilename(), up.contentType(), up.size());
-			    } catch (Exception ex) {
-			        log.error("UPLOAD FAILED", ex);
-			        throw ex; // oppure wrap in IllegalArgumentException con msg
-			    }
-
+			    up = storage.uploadTradeInImage(qr.getId(), tiv.getId(), file);
+			   
 			    TradeInImage img = new TradeInImage();
 			    img.setStoragekey(up.storageKey());
 			    img.setOriginalFilename(up.originalFilename());
 			    img.setContentType(up.contentType());
 			    img.setSize(up.size());
-
+			    
+			    /**
+			     * stabilisce la relazione bidirezionale tra TradeInVehicle e TradeInImage
+			     * e nel metodo addImage, oltre ad aggiungere l'immagine alla lista delle immagini del veicolo di permuta,
+			     * set anche il TradeInVehicle sull'immagine.
+			     */
 			    tiv.addImage(img);
 			}
-
-			qr = quoteRepo.save(qr);
+			
+			qr.setStatus(QuoteStatus.PENDING);
+			qr = quoteRepo.save(qr);//salva la QuoteRequest con il TradeInVehicle associato e le immagini associate al TradeInVehicle
 			
 		}
 		
@@ -202,19 +199,7 @@ public class QuoteService {
 		
 		
 	}
-	// Il metodo getAllQuotesForBackoffice è un metodo di servizio che recupera tutte le richieste di preventivo (QuoteRequest) 
-	// dal database e le trasforma in una lista di QuoteBackOfficeListItemDto, destinato all'utilizzo nel backoffice per visualizzare 
-	//un elenco di preventivi con informazioni essenziali come l'id e una descrizione della configurazione auto associata al preventivo.
-	public List < QuoteBackOfficeListItemDto >  getAllQuotesForBackoffice(){
-		return quoteRepo.findAll().stream()
-				.map(qr -> new QuoteBackOfficeListItemDto(
-						qr.getId(),
-						qr.getCarConfig().getCar().getBrand() + " " + qr.getCarConfig().getCar().getModel() 
-						+ " " + qr.getCarConfig().getCar().getYear() + " " + qr.getCarConfig().getCar().getFuel())
-				)		
-				.toList();
-		
-	}
+	
 	// Il metodo details è un metodo di servizio che recupera i dettagli di una specifica richiesta di preventivo (QuoteRequest)
 	
 	/**
@@ -239,36 +224,42 @@ public class QuoteService {
 	 * nel service layer dovrebbe essere annotato come readOnly.
 	 */
 	@Transactional(readOnly = true)
-	public QuoteBackOfficeDetailsDto details(Long quoteIdO) {
-		
-		QuoteRequest qr = quoteRepo.findById(quoteIdO)
-				.orElseThrow(() -> new IllegalArgumentException("quoteId non trovato"));
-		
-		TradeInBackOfficeDto tradeIn = null; 
-		
-	    if (qr.getQuoteType() == QuoteType.WITH_TRADEIN) {
+	@PreAuthorize("hasAnyRole('ADMIN', 'SEGRETARY')")
+	public QuoteBackOfficeDetailsDto details(
+	        Long quoteId) {
 
-	        tradeIn = new TradeInBackOfficeDto(
-	                qr.getTradeInVehicle().getBrand(),
-	                qr.getTradeInVehicle().getModel(),
-	                qr.getTradeInVehicle().getYear(),
-	                qr.getTradeInVehicle().getKm(),
-	                qr.getTradeInVehicle().getPurchaseValue(),
-	                qr.getTradeInVehicle().getImages().stream()
-	                        .map(img -> storage.createSignedUrl(img.getStoragekey(), 60 * 15))
-	                        .toList()
-	        );
+	    QuoteRequest quote = quoteRepo.findByIdAndStatusAndQuoteType(quoteId, QuoteStatus.PENDING, QuoteType.WITH_TRADEIN)
+	            .orElseThrow(() ->new ResourceNotFoundException("Preventivo con permuta in attesa non trovato") );
+
+	    TradeInVehicle vehicle = quote.getTradeInVehicle();
+
+	    if (vehicle == null) {
+	        throw new IllegalStateException("I dati dell'auto usata sono mancanti");
 	    }
 
+	    List<String> signedImageUrls = vehicle.getImages().stream().map(image -> storage.createSignedUrl(image.getStoragekey(), 60 * 15)).toList();
+
+	    TradeInBackOfficeDto tradeIn =
+	            new TradeInBackOfficeDto(
+	                    vehicle.getBrand(),
+	                    vehicle.getModel(),
+	                    vehicle.getYear(),
+	                    vehicle.getKm(),
+	                    vehicle.getPurchaseValue(),
+	                    signedImageUrls
+	            );
+
 	    return new QuoteBackOfficeDetailsDto(
-	            qr.getCarConfig().getUser().getUsername(),
-	            qr.getFinalPrice(),
-	            qr.getQuoteType(),
-	            qr.getStatus(),
-	            tradeIn // se quoteType è WITHOUT_TRADEIN, tradeIn sarà null
+	            quote.getCarConfig()
+	                    .getUser()
+	                    .getUsername(),
+
+	            quote.getFinalPrice(),
+	            quote.getQuoteType(),
+	            quote.getStatus(),
+	            tradeIn
 	    );
-		
-	}	
+	}
 	
 	// Il metodo validateImage è un metodo di utilità che esegue alcune validazioni di base su un file immagine caricato,
 	private void validateImage(MultipartFile file) {
@@ -342,29 +333,176 @@ public class QuoteService {
 				.toList();
 	}
 	
+	public List<QuoteListItemDto> listQuotes(String username) {
+
+	    return quoteRepo.findAllByUsername(username)
+	            .stream()
+	            .map(qr -> new QuoteListItemDto(
+	                    qr.getId(),
+	                    commonUtils.label(qr.getCarConfig().getCar())
+	            ))
+	            .toList();
+	}
+	
+	public QuoteDetailsDto quoteDetails (Long id, String username) {
+		QuoteRequest quote = quoteRepo.findDetailsByIdAndUsername(id, username)
+				.orElseThrow(() -> new IllegalArgumentException("Preventivo non trovato"));
+		
+		boolean orderCreated =
+		        orderRepo.existsByQuoteRequest_Id(quote.getId());
+		
+		
+		System.out.println(
+			    "QUOTE " + quote.getId()
+			    + " - ORDER CREATED: " + orderCreated
+			);
+		Car car = quote.getCarConfig().getCar();
+		String imageUrl = commonUtils.firstImage(car);
+		BigDecimal finalPrice = quote.getFinalPrice();
+		
+		return new QuoteDetailsDto(
+				id,
+				quote.getCarConfig().getId(),
+				imageUrl,
+				finalPrice,
+				commonUtils.calculateMinimumDeposit(finalPrice),
+				quote.getStatus(),
+				quote.getExpiresAt(),
+				orderCreated
+		);
+		
+	}
+	
+	@Transactional
+	@PreAuthorize("hasAnyRole('ADMIN', 'SEGRETARY')")
+	public void finalizeQuote (Long quoteId, BigDecimal tradeInValue) {
+		
+		QuoteRequest quote = quoteRepo.findByIdAndStatusAndQuoteType(quoteId, QuoteStatus.PENDING, QuoteType.WITH_TRADEIN)
+		        .orElseThrow(() ->new ResourceNotFoundException("Preventivo con permuta in attesa non trovato"));
+		
+		if (tradeInValue == null || tradeInValue.compareTo(BigDecimal.ZERO) < 0) {
+			throw new IllegalArgumentException( "La valutazione non può essere negativa");           
+		}
+		
+		if (tradeInValue.compareTo(quote.getBasePrice()) > 0) {
+	        throw new IllegalArgumentException("La valutazione non può superare il prezzo dell'auto" );
+	    }
+		
+		BigDecimal appliedValue = tradeInValue.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal finalPrice = quote.getBasePrice().subtract(appliedValue).setScale(2, RoundingMode.HALF_UP);
+               
+	    quote.setTradeInAppliedValue(appliedValue);
+	    quote.setFinalPrice(finalPrice);
+	    quote.markAsFinalized();
+	
+		quoteRepo.save(quote);
+	}
+	
+	@Transactional(readOnly =true)
+	@PreAuthorize("hasAnyRole('ADMIN', 'SEGRETARY')")
+	public Page <QuoteListItemDto>  getQuoteByFilters(QuoteStatus status, QuoteType quoteType, Long userId, String brand, Long pickupLocationId, String search, int page) {
+		
+		if(page < 0) {
+			throw new IllegalArgumentException("La pagina deve essere maggiore o uguale a zero.");
+		}
+		Page<QuoteRequest> quotes =  quoteRepo.findQuoteByFilters(status, quoteType, userId, normalizeFilter(brand), pickupLocationId, normalizeFilter(search), page, 5);
+		
+		if( page<0 && page >= quotes.getTotalPages()) {
+			throw new IllegalArgumentException("inesistente");
+		}
+		return quotes.map((quote) -> new QuoteListItemDto(quote.getId(), commonUtils.label(quote.getCarConfig().getCar())));	
+	}
+	
+	@Transactional(readOnly = true)
+	@PreAuthorize("hasRole('ADMIN')")
+	public AdminQuoteSummaryDto getAdminQuoteSummary(Long quoteId) {
+	    QuoteRequest quote = quoteRepo.findById(quoteId)
+	            .orElseThrow(() -> new ResourceNotFoundException("Preventivo non trovato"));
+
+	    CarConfig configuration = quote.getCarConfig();
+	    PickupLocation pickupLocation = quote.getPickupLocation();
+
+	    return new AdminQuoteSummaryDto(
+	            quote.getId(),
+	            configuration.getUser().getUsername(),
+	            quote.getStatus(),
+	            quote.getQuoteType(),
+	            quote.getCreatedAt(),
+	            pickupLocation.getCity(),
+	            pickupLocation.getAddress(),
+	            quote.getBasePrice(),
+	            quote.getTradeInAppliedValue(),
+	            quote.getFinalPrice(),
+	            carConfigService.toSummary(configuration)
+	    );
+	}
+	
+	
 	/**
 	 * Calcola e salva nello snapshot del preventivo:
 	 * - basePrice: prezzo configurazione al momento della richiesta (snapshot)
 	 * - tradeInRequestedValue: valore inserito dall’utente (0 se senza permuta)
-	 * - tradeInAppliedValue: valore realmente applicato (cap al 30% del base)
-	 * - finalPrice: base - applied
+	 * - tradeInAppliedValue: Valutazione ufficiale dell’impiegato: inizialmente non esiste.
 	 *
 	 * Importante: va chiamato PRIMA del primo save(qr), perché i campi sono nullable=false.
 	 */
-	private void applyPricing(QuoteRequest qr, CarConfig cfg, QuoteCreateDto dto) {
+	private void iniatializePrice(QuoteRequest qr, CarConfig cfg, QuoteCreateDto dto) {
 
-	    // 1) basePrice: snapshot del prezzo della configurazione
+//	    // 1) basePrice: snapshot del prezzo della configurazione
+//	    //    Se cfg.getTotalPrice() è double:
+//	    BigDecimal basePrice = money(cfg.getTotalPrice());
+//
+//	    // Se invece totalPrice fosse già BigDecimal:
+//	    // BigDecimal basePrice = money(cfg.getTotalPrice());
+//
+//	    // 2) requested: valore inserito dall’utente (0 se WITHOUT_TRADEIN)
+//	    BigDecimal requested = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+//
+//	    if (dto.quoteType() == QuoteType.WITH_TRADEIN) {
+//	        // dto.tradeIn() è obbligatorio (lo hai già validato prima)
+//	        // purchaseValue è il valore che l’utente dichiara
+//	        requested = money(dto.tradeIn().purchaseValue());
+//
+//	        // Non accettiamo valori negativi
+//	        if (requested.compareTo(BigDecimal.ZERO) < 0) {
+//	            throw new IllegalArgumentException("purchaseValue non può essere negativo");
+//	        }
+//	    }
+//
+//	    // 3) maxAllowed: tetto massimo di permuta applicabile (es. 30% del basePrice)
+//	    //    Esempio: base=50.000 -> maxAllowed=15.000
+//	    BigDecimal maxAllowed = basePrice.multiply(MAX_TRADEIN_PERCENT)
+//	            .setScale(2, RoundingMode.HALF_UP);
+//
+//	    // In ogni caso, non ha senso applicare più del prezzo base
+//	    maxAllowed = min(maxAllowed, basePrice);
+//
+//	    // 4) applied: quanto applichi davvero (min tra requested e maxAllowed)
+//	    BigDecimal applied = min(requested, maxAllowed);
+//
+//	    // 5) finalPrice: base - applied
+//	    BigDecimal finalPrice = basePrice.subtract(applied)
+//	            .setScale(2, RoundingMode.HALF_UP);
+//
+//	    // 6) Salvo lo snapshot economico nel QuoteRequest (tutti nullable=false)
+//	    qr.setBasePrice(basePrice);
+//	    qr.setTradeInRequestedValue(requested);
+//	    qr.setTradeInAppliedValue(applied);
+//	    qr.setFinalPrice(finalPrice);
+		
+		
+		// 1) basePrice: snapshot del prezzo della configurazione
 	    //    Se cfg.getTotalPrice() è double:
 	    BigDecimal basePrice = money(cfg.getTotalPrice());
-
+		
 	    // Se invece totalPrice fosse già BigDecimal:
 	    // BigDecimal basePrice = money(cfg.getTotalPrice());
-
+	    
 	    // 2) requested: valore inserito dall’utente (0 se WITHOUT_TRADEIN)
 	    BigDecimal requested = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-
+	    
 	    if (dto.quoteType() == QuoteType.WITH_TRADEIN) {
-	        // dto.tradeIn() è obbligatorio (lo hai già validato prima)
+	        // dto.tradeIn() è obbligatorio (già validato prima)
 	        // purchaseValue è il valore che l’utente dichiara
 	        requested = money(dto.tradeIn().purchaseValue());
 
@@ -373,27 +511,16 @@ public class QuoteService {
 	            throw new IllegalArgumentException("purchaseValue non può essere negativo");
 	        }
 	    }
-
-	    // 3) maxAllowed: tetto massimo di permuta applicabile (es. 30% del basePrice)
-	    //    Esempio: base=50.000 -> maxAllowed=15.000
-	    BigDecimal maxAllowed = basePrice.multiply(MAX_TRADEIN_PERCENT)
-	            .setScale(2, RoundingMode.HALF_UP);
-
-	    // In ogni caso, non ha senso applicare più del prezzo base
-	    maxAllowed = min(maxAllowed, basePrice);
-
-	    // 4) applied: quanto applichi davvero (min tra requested e maxAllowed)
-	    BigDecimal applied = min(requested, maxAllowed);
-
-	    // 5) finalPrice: base - applied
-	    BigDecimal finalPrice = basePrice.subtract(applied)
-	            .setScale(2, RoundingMode.HALF_UP);
-
+	    
 	    // 6) Salvo lo snapshot economico nel QuoteRequest (tutti nullable=false)
 	    qr.setBasePrice(basePrice);
 	    qr.setTradeInRequestedValue(requested);
-	    qr.setTradeInAppliedValue(applied);
-	    qr.setFinalPrice(finalPrice);
+	    qr.setTradeInAppliedValue(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+	    
+	    // Finché l’impiegato non valuta la permuta,
+	    // il prezzo rimane quello della configurazione.
+	    qr.setFinalPrice(basePrice);
+		
 	}
 	
 	// Il metodo money è un metodo di utilità che converte un valore double in un BigDecimal con 2 cifre decimali,
@@ -410,10 +537,11 @@ public class QuoteService {
 		return val.setScale(2, RoundingMode.HALF_UP);
 	}
 	
-	/** Ritorna il minimo tra due BigDecimal. */
-	private static BigDecimal min(BigDecimal a, BigDecimal b) {
-	    return a.compareTo(b) <= 0 ? a : b;
-	}
+	
+	private String normalizeFilter(String value) {
+    	return value == null ? "" : value.trim();
+    }
+	
 
 	
 }

@@ -6,5 +6,6 @@ public record CarConfigDetailsDto(
 		Long id,
 		String label,
 		double totalPrice,
-		String imageUrl
+		String imageUrl,
+		boolean quoteRequested
 		) {}

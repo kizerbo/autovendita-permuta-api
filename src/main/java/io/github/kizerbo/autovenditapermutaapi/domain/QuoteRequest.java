@@ -31,6 +31,9 @@ public class QuoteRequest {
 	@JoinColumn(name = "car_config_id", nullable = false , unique = true)
 	private CarConfig carConfig;
 	
+	@OneToOne(mappedBy = "quoteRequest", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+	private Order order;
+	
 	//non avendo messo qua optional = false, è possibile che una richiesta di 
 	//preventivo non abbia un veicolo di permuta associato,
 	
@@ -54,6 +57,8 @@ public class QuoteRequest {
 	private QuoteType quoteType;
 	
 	private LocalDateTime createdAt = LocalDateTime.now();
+	
+	private LocalDateTime expiresAt;
 	
 	// Prezzo configurazione al momento del preventivo
 	// precision -> 12 cifre totali, scale -> 2 cifre decimali, per gestire prezzi fino a 999.999.999,99
@@ -88,22 +93,24 @@ public class QuoteRequest {
 
 	public TradeInVehicle getTradeInVehicle() { return tradeInVehicle; }
 	
-	// Nel setter di tradeInVehicle, oltre a impostare il veicolo di permuta sulla richiesta di preventivo,
-	// è importante anche impostare la richiesta di preventivo sul veicolo di permuta,cioè
-	//stabilire la relazione bidirezionale tra le due entità.
-	//In questo modo, quando si imposta un veicolo di permuta su una richiesta di preventivo, 
-	//si garantisce che il veicolo di permuta sia correttamente associato alla richiesta di preventivo e viceversa.
-	
+	/**
+	 * Nel setter di tradeInVehicle, oltre a impostare il veicolo di permuta sulla richiesta di preventivo,
+	 * è importante anche impostare la richiesta di preventivo sul veicolo di permuta,cioè
+	 * stabilire la relazione bidirezionale tra le due entità.
+	 * In questo modo, quando si imposta un veicolo di permuta su una richiesta di preventivo, 
+	 * si garantisce che il veicolo di permuta sia correttamente associato alla richiesta di preventivo e viceversa.
+	*/
 	public void setTradeInVehicle(TradeInVehicle tradeInVehicle) { 
 		this.tradeInVehicle = tradeInVehicle; 
-		 if (tradeInVehicle != null) {
-			    tradeInVehicle.setQuoteRequest(this);
-			  }
-		 }
+		 if (tradeInVehicle != null) {tradeInVehicle.setQuoteRequest(this);}
+	}
 
 	public LocalDateTime getCreatedAt() { return createdAt; }
 	public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 	
+	public LocalDateTime getExpiresAt() {return expiresAt;}
+	public void setExpiresAt(LocalDateTime expiresAt) {this.expiresAt = expiresAt;}
+
 	public PickupLocation getPickupLocation() { return pickupLocation; }
 	public void setPickupLocation(PickupLocation pickupLocation) { this.pickupLocation = pickupLocation; }
 	
@@ -125,7 +132,10 @@ public class QuoteRequest {
 	public QuoteStatus getStatus() {return status;}
 	public void setStatus(QuoteStatus status) {this.status = status;}
 	
-	public void finalize(){this.setStatus(QuoteStatus.FINALIZED);}
+	public void markAsFinalized(){
+		this.setStatus(QuoteStatus.FINALIZED);
+		this.setExpiresAt(LocalDateTime.now().plusDays(15));
+	}
 	
 	
 }

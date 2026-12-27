@@ -34,8 +34,16 @@ public interface JpaCarConfigRepository extends JpaRepository<CarConfig, Long> {
 	//e withsummary non è un chiave di jpa repository standard,è un metodo personalizzato
 	//withsummary viene ignorato da jpa repository riprendendo solo il nome del metodo findByIdAndUserUsername
 	
-	@EntityGraph(attributePaths = {"car", "car.imageUrls", "car.Colors", "car.OptionalIds", "optionals"})
+	//@EntityGraph(attributePaths = {"car", "car.imageUrls", "car.Colors", "car.OptionalIds", "optionals"})
+	//@EntityGraph(attributePaths = {"car", "car.carImages", "car.colors", "car.optionals", "optionals"})
+	@EntityGraph(attributePaths = {
+		    "car",
+		    "optionals"
+		})
 	Optional<CarConfig> findWithSummaryByIdAndUserUsername(Long id, String username);
+	
+	//restituisce il numero totale di configurazione per questo utente
+	Long countByUserUsername(String username);
 	
 	
 }

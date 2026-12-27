@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import io.github.kizerbo.autovenditapermutaapi.domain.Car;
@@ -24,6 +28,11 @@ public class DbCarRepository implements CarRepository {
 	public List<Car> findAll() {
 		return jpa.findAll();
 	}
+
+    @Override
+    public List<String> findDistinctBrands() {
+        return jpa.findDistinctBrands();
+    }
 
 	@Override
 	public Optional<Car> findById(Long id) {
@@ -47,6 +56,16 @@ public class DbCarRepository implements CarRepository {
 		jpa.deleteAll();
 		
 	}
+
+	@Override
+	public Page<Car> searchCars(String search, String brand, String category, String fuel, String gearbox, int page, int size) {
+		
+		Pageable pageable = PageRequest.of(page, size, Sort.by("brand", "model", "id"));
+		
+		return jpa.searchCars(search, brand, category, fuel, gearbox, pageable);
+	}
+	
+	
 
 	
 	

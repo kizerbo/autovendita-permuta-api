@@ -4,8 +4,10 @@ package io.github.kizerbo.autovenditapermutaapi.service;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import io.github.kizerbo.autovenditapermutaapi.domain.Car;
@@ -50,6 +52,13 @@ public class CarService {
 		this.optionalRepository = optionalRepository;
 	}
 
+    // Ordina le marche e unisce le varianti con maiuscole diverse.
+    public List<String> listBrands() {
+        var brands = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        brands.addAll(carRepository.findDistinctBrands());
+        return List.copyOf(brands);
+    }
+
     public List<CarListItemDto> listCars() {
     	Stream <Car> carStream = carRepository.findAll().stream();
         return carStream.map(this::toListItem) 
@@ -67,7 +76,12 @@ public class CarService {
     	// Per ogni immagine, genero l'URL pubblico usando lo storagePort e raccolgo i risultati in una lista
     	List <String> carImagesUrls = images.map(i -> storagePort.publicUrl(i.getStoragekey())).toList();
     	
-        return new CarCardDto(carById.getBasePrice(), carImagesUrls);
+    	String label = carById.getBrand() + " "
+                 + carById.getModel() + " "
+                 + carById.getYear() + " "
+                 + carById.getFuel();
+    	
+        return new CarCardDto(carById.getId(),label,carById.getBasePrice(), carImagesUrls);
     }
     
     // Search cars by optional criteria: brand, category, fuel, gearbox
@@ -106,6 +120,25 @@ public class CarService {
 		
 	}
     
+    public Page<CarListItemDto> searchCars(String search, String brand, String category, String fuel, String gearbox, int page) {
+    	
+    	if(page < 0) throw new IllegalArgumentException("La pagina deve essere maggiore o uguale a zero.");
+    	
+    	Page<Car> cars = carRepository.searchCars(
+    			normalizeFilter(search),
+                normalizeFilter(brand),
+                normalizeFilter(category),
+                normalizeFilter(fuel),
+                normalizeFilter(gearbox),
+                page,
+                4);
+    	
+    	//(>=) perché le pagine valide iniziano da 0 non da 1
+    	if(page > 0 && page >= cars.getTotalPages()) throw new IllegalArgumentException("Pagina inesistente");
+    	
+    	return cars.map((car) -> toListItem(car));
+    }
+    
     
     //metodo per recuperare i dati di configurazione di una macchina
   	public CarConfigDataResponse getcarConfigData(long carId) {
@@ -114,6 +147,7 @@ public class CarService {
   				  .orElseThrow(() -> new IllegalArgumentException("Car not found with id: " + carId));
   	
   		List<CarImage> carImages = car.getCarImages() == null ? List.of() : car.getCarImages();
+  		
   		
   		List<String> carImagesUrls = carImages.stream()
   				.map(i -> storagePort.publicUrl(i.getStoragekey()))
@@ -124,12 +158,17 @@ public class CarService {
   		
   		//se è vuoto il repository ritorna un set vuoto
 		Set<OptionalItem> optionals = car.getOptionals() == null ? Set.of() : car.getOptionals();
-	    
+	   
 		
-		List<OptionalSummary> optionalsIdAndNames = optionals.stream()
-				.map(o -> new CarConfigDataResponse.OptionalSummary(o.getId(), o.getName()))
-				.toList();
-			
+		List<OptionalSummary> optionalsIdAndNamesUrl = optionals.stream()
+				 .map(o -> new OptionalSummary(
+					        o.getId(),
+					        o.getName(),
+					        o.getImages().stream()
+					            .map(i -> storagePort.publicUrl(i.getStoragekey()))
+					            .toList()
+					    ))
+					    .toList();
 		
   		return new CarConfigDataResponse(
   				car.getModel(),
@@ -142,7 +181,7 @@ public class CarService {
   				car.getTankLiters(),
   				car.getBasePrice(),
   				colors,
-  				optionalsIdAndNames,
+  				optionalsIdAndNamesUrl,
   				carImagesUrls
   				
   	);
@@ -193,6 +232,10 @@ public class CarService {
                 + car.getFuel();
 
         return new CarListItemDto(car.getId(), label);
+    }
+    
+    private String normalizeFilter(String value) {
+    	return value == null ? "" : value.trim();
     }
 } 
 

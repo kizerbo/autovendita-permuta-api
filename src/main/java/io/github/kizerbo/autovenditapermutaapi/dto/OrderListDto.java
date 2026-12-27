@@ -1,7 +1,8 @@
 package io.github.kizerbo.autovenditapermutaapi.dto;
 
-public record QuoteBackOfficeListItemDto(
+public record OrderListDto(
 		
 		Long id,
-		String tittle		
+		String label
+				
 ) {}

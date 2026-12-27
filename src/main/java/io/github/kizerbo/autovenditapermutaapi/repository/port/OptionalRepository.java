@@ -1,11 +1,12 @@
 package io.github.kizerbo.autovenditapermutaapi.repository.port;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import io.github.kizerbo.autovenditapermutaapi.domain.OptionalItem;
+import org.springframework.data.domain.Page;
 
-import java.util.List;
+import io.github.kizerbo.autovenditapermutaapi.domain.OptionalItem;
 
 // Repository interface for managing OptionalItem entities
 public interface OptionalRepository {
@@ -16,5 +17,7 @@ public interface OptionalRepository {
 	OptionalItem save(OptionalItem optionalItem);
 	Boolean existsByNameAndDescription(String Name, String description);
 	void deleteAll();
+	
+	Page <OptionalItem> searchOptionalByName(String search, int page, int size);
 
 }

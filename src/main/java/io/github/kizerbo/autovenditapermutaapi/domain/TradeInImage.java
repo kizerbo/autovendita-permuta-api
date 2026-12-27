@@ -24,9 +24,11 @@ public class TradeInImage {
 	private Long id;
 	
 	
-	//L'immagine è associata a una sola richiesta di permuta, 
-	//e la richiesta di permuta ha una sola immagine
-	// nullable = false perché ogni immagine deve essere associata a una richiesta di permuta
+	/**
+	 * L'immagine è associata a una sola richiesta di permuta, 
+	 * e la richiesta di permuta ha una sola immagine
+	 * nullable = false perché ogni immagine deve essere associata a una richiesta di permuta
+	 */
 	
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "trade_in_vehicle_id", nullable = false)

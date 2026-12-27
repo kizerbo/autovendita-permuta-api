@@ -2,7 +2,12 @@ package io.github.kizerbo.autovenditapermutaapi.repository.port;
 
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+
 import io.github.kizerbo.autovenditapermutaapi.domain.QuoteRequest;
+import io.github.kizerbo.autovenditapermutaapi.domain.QuoteStatus;
+import io.github.kizerbo.autovenditapermutaapi.domain.QuoteType;
 
 
 // This interface defines the contract for a repository that manages QuoteRequest entities. 
@@ -25,6 +30,21 @@ public interface  QuoteRequestRepository {
 	List<QuoteRequest> findByPickupLocation_Id(Long pickupLocationId);
 
 	List <QuoteRequest> findByCarConfigUserId(Long userId);	
+	
+	//lista tutti i preventivi di un utente dato il suo username
+    List<QuoteRequest> findAllByUsername(String username);
+    
+	// Recupera il dettaglio del preventivo tramite il suo id,
+	// verificando anche che appartenga all'utente autenticato tramite username.
+    Optional <QuoteRequest> findDetailsByIdAndUsername(Long quoteId, String username);
+    
+    Long countByUsername(String username);
+    
+    // Recupera i preventivi con filtri opzionali per stato e tipo.
+    Page <QuoteRequest> findQuoteByFilters(QuoteStatus status, QuoteType quoteType, Long userId, String brand, Long pickupLocationId,String search, int page, int size);
+    
+    // Recupera il dettaglio del preventivo per ID, stato e tipo.	
+    Optional<QuoteRequest> findByIdAndStatusAndQuoteType(Long quoteId, QuoteStatus status, QuoteType quoteType);
 
 }
 

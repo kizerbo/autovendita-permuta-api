@@ -11,6 +11,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Repository;
 
 import io.github.kizerbo.autovenditapermutaapi.domain.OptionalItem;
@@ -144,6 +145,12 @@ public class CsvOptionalRepository implements OptionalRepository {
 		
 	  }
 	  
+	  @Override
+	public Page<OptionalItem> searchOptionalByName(String search, int page, int size) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
 	  @Override
 		public Boolean existsByNameAndDescription(String Name, String description) {
 			return null;

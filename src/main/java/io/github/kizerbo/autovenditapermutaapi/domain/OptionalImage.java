@@ -18,10 +18,11 @@ public class OptionalImage {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
-	//L'immagine è associata a un solo optional, 
-	//e l'optional ha una sola immagine
-	// nullable = false perché ogni immagine deve essere associata a un optional
-	
+	/**
+	* L'immagine è associata a un solo optional, 
+	* e l'optional ha una sola immagine
+	* nullable = false perché ogni immagine deve essere associata a un optional
+	*/
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "optional_item_id", nullable = false)
 	private OptionalItem optionalItem;

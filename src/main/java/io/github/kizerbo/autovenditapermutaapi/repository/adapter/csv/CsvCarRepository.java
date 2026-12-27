@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Repository;
 
 import io.github.kizerbo.autovenditapermutaapi.domain.Car;
@@ -23,6 +24,13 @@ public class CsvCarRepository implements CarRepository {
 	
 	
 	
+	@Override
+	public Page<Car> searchCars(String search, String brand, String category, String fuel, String gearbox, int page,
+			int size) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
 	private static final String SEP = ";";
 	private static final String LIST_SEP = "\\|"; // regex per "|"
 	

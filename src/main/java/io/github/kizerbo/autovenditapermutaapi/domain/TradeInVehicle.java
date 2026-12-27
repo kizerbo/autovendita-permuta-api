@@ -43,15 +43,17 @@ public class TradeInVehicle {
     private Integer km;
     private BigDecimal purchaseValue;
     
-    //cascade = CascadeType.ALL per propagare tutte le operazioni (persist, merge, remove, refresh) cioè
-    //se elimino un TradeInVehicle elimino anche tutte le immagini associate,
-    //se salvo un TradeInVehicle salvo anche tutte le immagini associate, ecc.
+    /**
+     * cascade = CascadeType.ALL per propagare tutte le operazioni (persist, merge, remove, refresh) cioè
+     * se elimino un TradeInVehicle elimino anche tutte le immagini associate,
+     * se salvo un TradeInVehicle salvo anche tutte le immagini associate, ecc.
     
-    //orphanRemoval = true per eliminare automaticamente le immagini che non 
-    //sono più associate a nessun TradeInVehicle,
+     * orphanRemoval = true per eliminare automaticamente le immagini che non 
+     * sono più associate a nessun TradeInVehicle,
     
-    //mappedBy = "tradeInVehicle" per indicare che la relazione è gestita dalla proprietà "tradeInVehicle" 
-    //nella classe TradeInImage,
+     * mappedBy = "tradeInVehicle" per indicare che la relazione è gestita dalla proprietà "tradeInVehicle" 
+     * nella classe TradeInImage,
+     */
     @OneToMany(mappedBy = "tradeInVehicle", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TradeInImage> images = new ArrayList<>();
 
@@ -78,14 +80,15 @@ public class TradeInVehicle {
 
     public List<TradeInImage> getImages() { return images; }
     
-    // Nel metodo addImage, oltre ad aggiungere l'immagine alla lista delle immagini del veicolo di permuta,
-    // è importante anche impostare il veicolo di permuta sull'immagine, cioè
-    //assicurarsi che la relazione bidirezionale tra TradeInVehicle e TradeInImage sia mantenuta correttamente.
-    //non faciamo setter per le immagini perché vogliamo gestire l'aggiunta e la rimozione delle immagini 
-    //solo attraverso i metodi addImage e removeImage,
-    //in questo modo possiamo garantire che la relazione bidirezionale sia sempre mantenuta 
-    //correttamente e evitare problemi di inconsistenza dei dati.
-    
+    /**
+     * Nel metodo addImage, oltre ad aggiungere l'immagine alla lista delle immagini del veicolo di permuta,
+     * è importante anche impostare il veicolo di permuta sull'immagine, cioè
+     * assicurarsi che la relazione bidirezionale tra TradeInVehicle e TradeInImage sia mantenuta correttamente.
+     * non faciamo setter per le immagini perché vogliamo gestire l'aggiunta e la rimozione delle immagini 
+     * solo attraverso i metodi addImage e removeImage,
+     * in questo modo possiamo garantire che la relazione bidirezionale sia sempre mantenuta 
+     * correttamente e evitare problemi di inconsistenza dei dati.
+     */
     
     public void addImage(TradeInImage img) {
         images.add(img);

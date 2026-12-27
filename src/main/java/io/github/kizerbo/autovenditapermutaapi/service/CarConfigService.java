@@ -6,6 +6,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.kizerbo.autovenditapermutaapi.common.CommonUtils;
 import io.github.kizerbo.autovenditapermutaapi.domain.Car;
 import io.github.kizerbo.autovenditapermutaapi.domain.CarConfig;
 import io.github.kizerbo.autovenditapermutaapi.domain.CarImage;
@@ -14,7 +15,7 @@ import io.github.kizerbo.autovenditapermutaapi.domain.User;
 import io.github.kizerbo.autovenditapermutaapi.dto.CarConfigDetailsDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.CarConfigListItemDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.CarConfigSummaryDto;
-import io.github.kizerbo.autovenditapermutaapi.dto.CarDto;
+import io.github.kizerbo.autovenditapermutaapi.dto.CarSummaryDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.CreateCarConfigRequest;
 import io.github.kizerbo.autovenditapermutaapi.dto.OptionalItemDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.PickupLocationListItemDto;
@@ -23,6 +24,7 @@ import io.github.kizerbo.autovenditapermutaapi.repository.port.CarConfigReposito
 import io.github.kizerbo.autovenditapermutaapi.repository.port.CarRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.OptionalRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.PickupLocationRepository;
+import io.github.kizerbo.autovenditapermutaapi.repository.port.QuoteRequestRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.StoragePort;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.UserRepository;
 
@@ -34,21 +36,24 @@ public class CarConfigService {
     private final UserRepository userRepository;
     private final CarRepository carRepository;
     private final OptionalRepository optionalRepository;
+    private final QuoteRequestRepository quoteRepo;
     private final PickupLocationRepository pickupLocationRepository;
     private final StoragePort storage; // per generare URL immagini
-	
+    private final CommonUtils commonUtils;
 	
 	public CarConfigService(CarConfigRepository carConfigRepository,
 							UserRepository userRepository,CarRepository carRepository,
 							OptionalRepository optionalRepository, StoragePort storage,
-							PickupLocationRepository pickupLocationRepository) {
+							QuoteRequestRepository quoteRepo,
+							PickupLocationRepository pickupLocationRepository , CommonUtils commonUtils) {
 		this.carConfigRepository = carConfigRepository;
 		this.userRepository = userRepository;
 		this.carRepository = carRepository;
 		this.optionalRepository = optionalRepository;
 		this.pickupLocationRepository = pickupLocationRepository;
 		this.storage = storage;
-		
+		this.commonUtils = commonUtils;
+		this.quoteRepo = quoteRepo;
 		
 	}
 	
@@ -81,7 +86,8 @@ public class CarConfigService {
 				config.getId(),
 				label(config.getCar()),
 				config.getTotalPrice(),
-				firstImage(config.getCar())
+				commonUtils.firstImage(config.getCar()),
+				quoteRepo.existsByCarConfigId(config.getId())
 		);
 	}
 	
@@ -115,71 +121,61 @@ public class CarConfigService {
 		CarConfig config = carConfigRepository.findSummaryByIdAndUsername(configId, username)
 			.orElseThrow(() -> new ResourceNotFoundException("Configuration not found"));
 		
-		
-		
-		Car car = config.getCar();
-		
-		//mappatura della macchina
-		CarDto carDto = new CarDto(
-                car.getId(),
-                car.getBrand(),
-                car.getModel(),
-                car.getInfo(),
-                car.getYear(),
-                car.getEngine(),
-                car.getFuel(),
-                car.getGearbox(),
-                car.getTraction(),
-                car.getCategory(),
-                car.getPowerCv(),
-                car.getPowerKwh(),
-                car.getMaxSpeed(),
-                car.getExpectedConsumption(),
-                car.getHeight(),
-                car.getWidth(),
-                car.getLength(),
-                car.getWeightKg(),
-                car.getTrunkLiters(),
-                car.getTankLiters(),
-                car.getWheelInches(),
-                car.getBasePrice(),
-                car.getCarImages(),  
-                config.getColor(),      
-                car.getOptionals()   
-        );
-		
-		//mappatura degli optional
-		//se non ci sono optional, ritorna una lista vuota
-		//altrimenti mappa ogni optional in un OptionalItemDto
-		var optionals = (config.getOptionals() == null ? List.<OptionalItem>of(): config.getOptionals())
-				.stream()
-				.map(o -> new OptionalItemDto(
-						o.getId(),
-						o.getName(),
-						o.getPrice()
-				))
-				.toList();
-			
-		
-		
-		//creazione e ritorno del dto di riepilogo
-		return new CarConfigSummaryDto(
-				
-				config.getId(),
-				label(car),
-				config.getColor(),
-				config.getTotalPrice(),
-				config.getCreatedAt(),
-				carDto,
-				optionals
-				
-		);
-		
-		
+		return toSummary(config);
 		
 	}
 	
-	
+	CarConfigSummaryDto toSummary(CarConfig config) {
+		
+		Car car = config.getCar();
+
+	    CarSummaryDto carSummary = new CarSummaryDto(
+	            car.getId(),
+	            car.getBrand(),
+	            car.getModel(),
+	            car.getInfo(),
+	            car.getYear(),
+	            car.getEngine(),
+	            car.getFuel(),
+	            car.getGearbox(),
+	            car.getTraction(),
+	            car.getCategory(),
+	            car.getPowerCv(),
+	            car.getPowerKwh(),
+	            car.getMaxSpeed(),
+	            car.getExpectedConsumption(),
+	            car.getHeight(),
+	            car.getWidth(),
+	            car.getLength(),
+	            car.getWeightKg(),
+	            car.getTrunkLiters(),
+	            car.getTankLiters(),
+	            car.getWheelInches(),
+	            car.getBasePrice()
+	    );
+
+	    var optionals = (config.getOptionals() == null
+	            ? List.<OptionalItem>of()
+	            : config.getOptionals())
+	            .stream()
+	            .map(optional -> new OptionalItemDto(
+	                    optional.getId(),
+	                    optional.getName(),
+	                    optional.getPrice()
+	            ))
+	            .toList();
+
+	    return new CarConfigSummaryDto(
+	            config.getId(),
+	            label(car),
+	            config.getColor(),
+	            config.getTotalPrice(),
+	            config.getCreatedAt(),
+	            carSummary,
+	            optionals
+	    );
+		
+	}
 	
 	
 	@Transactional
@@ -214,6 +210,7 @@ public class CarConfigService {
 		config.setColor(req.color());
 		config.setOptionals(optionalItems);
 		config.setTotalPrice(calculateTotalPrice(car, optionalItems));
+		        
 		
 		//salvo la configurazione nel repository
 		CarConfig savedConfig = carConfigRepository.save(config);
@@ -246,7 +243,8 @@ public class CarConfigService {
 	    return pickupLocationRepository.findAll().stream()
 	            .map(loc -> new PickupLocationListItemDto(
 	                    loc.getId(),
-	                    loc.getCity()
+	                    loc.getCity(),
+	                    loc.getAddress()
 	            ))
 	            .toList();
 	}
@@ -260,22 +258,7 @@ public class CarConfigService {
         return car.getBrand() + " " + car.getModel() + year + fuel;
     }
 	
-	//metodo per recuperare Url della prima immagine della macchina
-	private String firstImage(Car car) {
-	    if (car == null) return null;
-
-	    List<CarImage> images = car.getCarImages();
-	    if (images == null || images.isEmpty()) return null;
-
-	    CarImage first = images.iterator().next(); // prende un elemento dal Set
-	    if (first == null) return null;
-
-	    String storageKey = first.getStoragekey();
-	    if (storageKey == null || storageKey.isBlank()) return null;
-
-	    return storage.publicUrl(storageKey);
-	}
-
+	
 	//metodo per calcolare il prezzo totale della configurazione
 	private double calculateTotalPrice(Car car, List<OptionalItem> optionals) {
 		

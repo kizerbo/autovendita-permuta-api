@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.kizerbo.autovenditapermutaapi.dto.CarCardDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.CarConfigDataResponse;
-import io.github.kizerbo.autovenditapermutaapi.dto.CarListItemDto;
+import io.github.kizerbo.autovenditapermutaapi.dto.CarPageDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.OptionalConfigDto;
 import io.github.kizerbo.autovenditapermutaapi.service.CarService;
 
@@ -24,28 +24,29 @@ public class CarController {
         this.carService = carService;
     }
     
-    // Endpoint per la ricerca delle auto, con filtri opzionali per marca, categoria, 
-    //tipo di carburante e tipo di cambio.
-    
+    // Ricerca paginata delle auto per testo e filtri opzionali.
     @GetMapping
-    public List<CarListItemDto> list(
-    		@RequestParam(required = false) String brand,
-    		@RequestParam(required = false) String category,
-    		@RequestParam(required = false) String fuel,
-    		@RequestParam(required = false) String gearbox
+    public CarPageDto listSearchCars(
     		
-    		) {
-    	
-    	if((brand == null || brand.isBlank()) &&
-    		(category == null || category.isBlank()) &&
-		    (fuel == null || fuel.isBlank()) && 
-		    (gearbox == null || gearbox.isBlank())) {
-    		return carService.listCars();
-    	}
-    			
-        return carService.search(brand, category, fuel, gearbox);
+    		@RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String brand,
+            @RequestParam(defaultValue = "") String category,
+            @RequestParam(defaultValue = "") String fuel,
+            @RequestParam(defaultValue = "") String gearbox,
+            @RequestParam(defaultValue = "0") int page) {
+            	
+            
+            var result = carService.searchCars(search, brand, category, fuel, gearbox, page);	
+            
+            return new CarPageDto( result.getContent(), result.getNumber(), result.getTotalPages());
+            	
     }
     
+    @GetMapping("/brands")
+    public List<String> listBrands() {
+        return carService.listBrands();
+    }
+
     // Get car by id
     
     @GetMapping("/{id}")

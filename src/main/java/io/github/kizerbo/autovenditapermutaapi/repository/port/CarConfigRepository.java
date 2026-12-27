@@ -30,7 +30,9 @@ public interface CarConfigRepository {
     
     //trova una configurazione auto specifica di un utente dato il suo username e l'id della config
     //con i dettagli necessari per il riepilogo cioè i dati joinati(car, optionals ecc)
-    Optional<CarConfig> findSummaryByIdAndUsername(Long id, String username);    
+    Optional<CarConfig> findSummaryByIdAndUsername(Long id, String username);  
+    
+    Long countByUsername(String username);
     
 }
    

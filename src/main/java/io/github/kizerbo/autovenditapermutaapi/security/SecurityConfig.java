@@ -13,6 +13,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.util.List;
+
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableConfigurationProperties(JwtProps.class)// Registra JwtProps come Bean e lo popola da application.yml
@@ -29,6 +34,12 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter)throws Exception {
 		
 		http
+			// Abilita il supporto CORS in Spring Security.
+			// La lambda è volutamente vuota perché non configuriamo le regole qui.
+			// Spring cerca automaticamente il bean CorsConfigurationSource()
+			// e utilizza quella configurazione per aggiungere gli header CORS
+			// (es. Access-Control-Allow-Origin) alle risposte HTTP.
+			.cors(cors -> {})
 			// perché uso JWT e non cookie
 			.csrf(csrf -> csrf.disable()) // perché uso JWT e non cookie
 			
@@ -71,7 +82,34 @@ public class SecurityConfig {
       return new BCryptPasswordEncoder();
     }
     
-    
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        // Frontend React
+        configuration.setAllowedOrigins(
+                List.of("http://localhost:5173"));
+
+        // Metodi HTTP consentiti
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+
+        // Header consentiti
+        configuration.setAllowedHeaders(
+                List.of("*"));
+
+        // Consente l'header Authorization (JWT) e gli eventuali cookie
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
     
 }
+
 

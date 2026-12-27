@@ -15,7 +15,7 @@ public record CarConfigSummaryDto(
         Color color,
         double totalPrice,
         LocalDateTime createdAt,
-        CarDto car,
+        CarSummaryDto carSummary,
         List<OptionalItemDto> optionals
 		
 		) {}

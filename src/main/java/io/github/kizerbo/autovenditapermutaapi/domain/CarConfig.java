@@ -47,6 +47,7 @@ public class CarConfig {
 	@Column(nullable=false)
 	private double totalPrice;
 	
+	
 	private LocalDateTime createdAt = LocalDateTime.now();
 
 	public Long getId() { return id; }

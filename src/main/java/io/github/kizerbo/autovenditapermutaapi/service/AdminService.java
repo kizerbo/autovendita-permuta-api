@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,11 +18,14 @@ import io.github.kizerbo.autovenditapermutaapi.dto.CarCreateRequest;
 import io.github.kizerbo.autovenditapermutaapi.dto.CarCreatedResponse;
 import io.github.kizerbo.autovenditapermutaapi.dto.OptionalCreateRequest;
 import io.github.kizerbo.autovenditapermutaapi.dto.OptionalCreatedResponse;
+import io.github.kizerbo.autovenditapermutaapi.dto.OptionalItemDto;
 import io.github.kizerbo.autovenditapermutaapi.dto.PickupLocationCreateRequest;
+import io.github.kizerbo.autovenditapermutaapi.dto.UserListItemDto;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.CarRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.OptionalRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.PickupLocationRepository;
 import io.github.kizerbo.autovenditapermutaapi.repository.port.StoragePort;
+import io.github.kizerbo.autovenditapermutaapi.repository.port.UserRepository;
 import jakarta.transaction.Transactional;
 
 
@@ -35,12 +39,14 @@ public class AdminService {
 	private final OptionalRepository optionalRepository;
 	private final StoragePort storage;
 	private final PickupLocationRepository pickupLocationRepository;
+	private final UserRepository userRepo;
 	
-	public AdminService(OptionalRepository optionalRepository, StoragePort storage, CarRepository carRepository, PickupLocationRepository pickupLocationRepository) {
+	public AdminService(OptionalRepository optionalRepository, StoragePort storage, CarRepository carRepository, PickupLocationRepository pickupLocationRepository, UserRepository userRepo) {
 		this.optionalRepository = optionalRepository;
 		this.storage = storage;
 		this.carRepository = carRepository;
 		this.pickupLocationRepository = pickupLocationRepository;
+		this.userRepo = userRepo;
 	}
 	
 	
@@ -247,5 +253,48 @@ public class AdminService {
 		return pickupLocationRepository.save(loc).getId();
 		
 	}
+	
+	@PreAuthorize("hasRole('ADMIN')")
+	public List<OptionalItemDto> listOptionals() {
+		return optionalRepository.findAll().stream()
+				.map(optional -> new OptionalItemDto(
+						optional.getId(),
+						optional.getName(),
+						optional.getPrice()))
+				.toList();
+	}
+	
+	// Ricerca gli optional per nome con paginazione (20 elementi per pagina),
+	// valida l'indice della pagina, normalizza il testo di ricerca
+	// e converte le entità in DTO mantenendo le informazioni di paginazione.
+	@PreAuthorize("hasRole('ADMIN')")
+	public Page<OptionalItemDto> searchOptionals(String search, int page){
+		
+		if(page < 0) {
+			throw new IllegalArgumentException("La pagina deve essere maggiore o uguale a zero.");
+		}
+		
+		String searchText = search == null ? "" : search.trim();
+		
+		return optionalRepository.searchOptionalByName(searchText, page, 5)
+				.map((optional) -> new OptionalItemDto(
+						optional.getId(),
+						optional.getName(),
+						optional.getPrice()
+					)
+				);
+		
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	public List<UserListItemDto> listUsers(){
+		
+		return userRepo.findAll().stream()
+				.map(user -> new UserListItemDto(user.getId(), user.getUsername(),user.getRole()))
+				.toList();
+	}
+	
+	
+	
 	
 }
