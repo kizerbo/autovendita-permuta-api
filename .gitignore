@@ -6,7 +6,7 @@ target/
 .DS_Store
 
 # Documentazione personale di studio
-docs/DATABASE_NOTES.md
+/docs/
 
 ### STS ###
 .apt_generated
